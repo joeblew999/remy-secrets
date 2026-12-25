@@ -16,12 +16,12 @@ remy-secrets = "joeblew999/remy-secrets"
 [providers.shared]
 type = "lua"
 plugin = "remy-secrets"
-options = { url = "https://secrets.ubuntusoftware.net", project = "shared", env = "production", token_env = "REMY_SECRETS_SHARED_TOKEN" }
+options = { url = "https://secrets.example.com", project = "shared", env = "production", token_env = "REMY_SECRETS_SHARED_TOKEN" }
 
 [providers.project]
 type = "lua"
 plugin = "remy-secrets"
-options = { url = "https://secrets.ubuntusoftware.net", project = "my-app", env = "production", token_env = "REMY_SECRETS_TOKEN" }
+options = { url = "https://secrets.example.com", project = "my-app", env = "production", token_env = "REMY_SECRETS_TOKEN" }
 
 [secrets]
 CLOUDFLARE_API_TOKEN = { provider = "shared", value = "CLOUDFLARE_API_TOKEN" }
@@ -30,7 +30,7 @@ BETTER_AUTH_SECRET = { provider = "project", value = "BETTER_AUTH_SECRET" }
 [profiles.staging.providers.project]
 type = "lua"
 plugin = "remy-secrets"
-options = { url = "https://secrets.ubuntusoftware.net", project = "my-app", env = "staging", token_env = "REMY_SECRETS_TOKEN" }
+options = { url = "https://secrets.example.com", project = "my-app", env = "staging", token_env = "REMY_SECRETS_TOKEN" }
 ```
 
 Then run:
@@ -51,7 +51,7 @@ Supports `fnox get`, `fnox exec` (single batch HTTP call), `fnox set` (writes to
 
 Set these Worker vars/secrets on your Cloudflare deployment:
 
-- `OIDC_ISSUER` — e.g. `https://remy-id.ubuntusoftware.net/api/auth`
+- `OIDC_ISSUER` — e.g. `https://id.example.com/api/auth` (any standard OIDC provider, including [Remy ID](https://github.com/joeblew999/remy-id))
 - `OIDC_CLIENT_ID` — registered OAuth client ID (callback: `https://<your-host>/api/auth/callback/sigillo`)
 - `OIDC_CLIENT_SECRET` — OAuth client secret (leave empty for public PKCE clients)
 - `ADMIN_EMAILS` — comma-separated list of approved email addresses

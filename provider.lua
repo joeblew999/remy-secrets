@@ -8,7 +8,7 @@
 --   [providers.remy]
 --   type = "lua"
 --   plugin = "remy-secrets"
---   options = { url = "https://secrets.ubuntusoftware.net", project = "my-app", env = "production" }
+--   options = { url = "https://secrets.example.com", project = "my-app", env = "production" }
 --
 --   [secrets]
 --   API_KEY = { provider = "remy", value = "API_KEY" }
