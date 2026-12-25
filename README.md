@@ -7,28 +7,42 @@ Self-hosted Cloudflare Workers + D1 secrets manager (fork of [Sigillo](https://g
 
 ## Use with `fnox` in any repo
 
-Add `remy-secrets` to your repo's `fnox.toml`:
+Add `remy-secrets` to your repo's `fnox.toml` (supports both a shared project and per-repo projects with profiles):
 
 ```toml
 [plugins]
 remy-secrets = "joeblew999/remy-secrets"
 
-[providers.remy]
+[providers.shared]
 type = "lua"
 plugin = "remy-secrets"
-options = { url = "https://secrets.ubuntusoftware.net", project = "my-app", env = "production" }
+options = { url = "https://secrets.ubuntusoftware.net", project = "shared", env = "production", token_env = "REMY_SECRETS_SHARED_TOKEN" }
+
+[providers.project]
+type = "lua"
+plugin = "remy-secrets"
+options = { url = "https://secrets.ubuntusoftware.net", project = "my-app", env = "production", token_env = "REMY_SECRETS_TOKEN" }
 
 [secrets]
-CLOUDFLARE_API_TOKEN = { provider = "remy", value = "CLOUDFLARE_API_TOKEN" }
+CLOUDFLARE_API_TOKEN = { provider = "shared", value = "CLOUDFLARE_API_TOKEN" }
+BETTER_AUTH_SECRET = { provider = "project", value = "BETTER_AUTH_SECRET" }
+
+[profiles.staging.providers.project]
+type = "lua"
+plugin = "remy-secrets"
+options = { url = "https://secrets.ubuntusoftware.net", project = "my-app", env = "staging", token_env = "REMY_SECRETS_TOKEN" }
 ```
 
 Then run:
 
 ```sh
-export REMY_SECRETS_TOKEN=…   # scoped project token from Remy Secrets
+export REMY_SECRETS_SHARED_TOKEN=…   # scoped token for shared/production
+export REMY_SECRETS_TOKEN=…          # scoped token for my-app
 fnox plugin install
-fnox provider test remy
+fnox provider test shared
+fnox provider test project
 fnox exec -- your-command
+fnox -P staging exec -- your-command
 ```
 
 Supports `fnox get`, `fnox exec` (single batch HTTP call), `fnox set` (writes to Remy Secrets), and `fnox provider test`.
