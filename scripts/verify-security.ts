@@ -78,6 +78,21 @@ for (const path of [
   check('Forged sig_ bearer token rejected', res.status === 401, `HTTP ${res.status}`)
 }
 
+// 4b. Password signup is disabled in production (400/403/404)
+{
+  const res = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      email: 'attacker@example.invalid',
+      password: 'NotARealPassword123!',
+      name: 'Security Probe',
+    }),
+    redirect: 'manual',
+  })
+  check('Email/password signup disabled in production', res.status === 400 || res.status === 403 || res.status === 404, `HTTP ${res.status}`)
+}
+
 // 5. Security headers on /login
 {
   const res = await fetch(`${baseUrl}/login`, { redirect: 'manual' })
