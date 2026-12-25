@@ -58,6 +58,16 @@ Set these Worker vars/secrets on your Cloudflare deployment:
 - `BETTER_AUTH_SECRET` — 32+ random bytes (required)
 - `ENCRYPTION_KEY` — optional 32-byte base64 AES-256-GCM key (derived from `BETTER_AUTH_SECRET` if omitted)
 
+## Security & Verification
+
+See [`SECURITY.md`](SECURITY.md) for the full threat model (AES-256-GCM at rest, double-gated OIDC + `ADMIN_EMAILS`, SHA-256 project-scoped tokens, HTTP security headers, `workers_dev = false`, and edge rate-limiting).
+
+Verify any live deployment yourself with one command:
+
+```sh
+bun scripts/verify-security.ts --url https://secrets.example.com
+```
+
 ---
 
 <div align='center' class='hidden'>

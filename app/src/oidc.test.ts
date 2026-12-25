@@ -1,6 +1,7 @@
 import { describe, test, expect, afterEach } from 'vitest'
 import { env } from 'cloudflare:workers'
 import { ensureOAuthClient, resolveOidcConfig, getAuth } from './db'
+import { app } from './app'
 
 const mutableEnv = env as unknown as Record<string, string | undefined>
 
@@ -75,5 +76,15 @@ describe('custom OIDC & ADMIN_EMAILS protection', () => {
         },
       }),
     ).rejects.toThrow()
+  })
+
+  test('responses include hardened HTTP security headers', async () => {
+    const res = await app.handle(new Request('https://secrets.example.com/health'))
+    expect(res.status).toBe(200)
+    expect(res.headers.get('strict-transport-security')).toBe('max-age=31536000; includeSubDomains')
+    expect(res.headers.get('x-frame-options')).toBe('DENY')
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(res.headers.get('referrer-policy')).toBe('no-referrer')
+    expect(res.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()')
   })
 })
