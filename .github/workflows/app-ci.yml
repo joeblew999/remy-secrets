@@ -59,3 +59,9 @@ jobs:
 
       - name: Test fnox Lua provider plugin
         run: bun scripts/test-fnox-plugin.ts
+
+      - name: Test CLI self-host unit suite
+        run: pnpm test:cli
+
+      - name: Verify package.json & README command contract
+        run: bun scripts/test-repo-commands.ts
