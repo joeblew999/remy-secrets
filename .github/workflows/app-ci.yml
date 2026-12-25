@@ -45,18 +45,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Setup Bun and fnox
+      - name: Setup tools via mise.toml
         uses: jdx/mise-action@v2
-        with:
-          install_args: bun fnox
-
-      - name: Install pnpm
-        run: npm install -g pnpm@10.33.4
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

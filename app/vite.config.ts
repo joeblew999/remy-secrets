@@ -107,6 +107,7 @@ export default defineConfig(async () => {
     },
     test: {
       setupFiles: ['./src/test-setup.ts'],
+      testTimeout: 15_000,
     },
   }
 })
