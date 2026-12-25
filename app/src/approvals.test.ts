@@ -460,7 +460,9 @@ describe('read approvals', () => {
     const secretsPage = async () => {
       const res = await f('/dash/projects/:projectId/envs/:envSlug', { params: { projectId, envSlug: 'prod' } })
       if (res instanceof Error) throw res
-      return res.loaderData.secrets.map((s: { name: string; value: string | null; locked: boolean }) => ({ name: s.name, value: s.value, locked: s.locked }))
+      return res.loaderData.secrets
+        .map((s: { name: string; value: string | null; locked: boolean }) => ({ name: s.name, value: s.value, locked: s.locked }))
+        .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name))
     }
     const eventLog = async () => {
       const res = await f('/dash/projects/:projectId/envs/:envSlug/event-log', { params: { projectId, envSlug: 'prod' } })
