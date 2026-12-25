@@ -74,6 +74,21 @@ const tracer = trace.getTracer('sigillo-app')
 
 export const app = new Spiceflow({ tracer })
 
+  // ── Security headers middleware ────────────────────────────────
+  .use(async ({ request }, next) => {
+    const res = await next()
+    if (!(res instanceof Response)) return res
+    const headers = new Headers(res.headers)
+    if (request.url.startsWith('https://')) {
+      headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    }
+    headers.set('X-Content-Type-Options', 'nosniff')
+    headers.set('X-Frame-Options', 'DENY')
+    headers.set('Referrer-Policy', 'no-referrer')
+    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
+  })
+
   // ── BetterAuth middleware ──────────────────────────────────────
   // BetterAuth runs in the worker, not the DO. Only SQL crosses the
   // DO boundary via sqlite-proxy.
