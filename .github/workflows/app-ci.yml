@@ -5,7 +5,7 @@
 # job builds the app into the self-host bundle that `npx sigillo self-host`
 # deploys. A red app suite must never reach npm.
 
-name: sigillo app
+name: remy-secrets app
 
 on:
   push:
