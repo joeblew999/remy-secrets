@@ -30,28 +30,30 @@ import {
   type SelfhostBundle,
 } from './deploy.js'
 
-const cli = goke('sigillo self-host')
+const cli = goke('remy-secrets self-host')
 
 cli
   .command(
     '',
-    'Deploy Sigillo to your own Cloudflare account (Worker + D1). Safe to re-run for updates.',
+    'Deploy Remy Secrets to your own Cloudflare account (Worker + D1). Safe to re-run for updates.',
   )
-  .option('--name [name]', z.string().optional().describe('Worker name (default: sigillo)'))
+  .option('--name [name]', z.string().optional().describe('Worker name (default: remy-secrets)'))
   .option('--account [id]', z.string().optional().describe('Cloudflare account id'))
   .option('--api-token [token]', z.string().optional().describe('Cloudflare API token (or CLOUDFLARE_API_TOKEN env)'))
   .option('--bundle [path]', z.string().optional().describe('Deploy a local bundle file instead of the latest release'))
   .option('--release-url [url]', z.string().optional().describe('Download the bundle from a custom URL'))
   .option('--domain [hostname]', z.string().optional().describe('Attach this custom domain (zone must be on your account)'))
+  .option('--oidc-issuer [url]', z.string().optional().describe('Custom OIDC issuer URL (e.g. https://id.example.com/api/auth)'))
+  .option('--oidc-client-id [id]', z.string().optional().describe('Static OIDC client ID'))
+  .option('--oidc-client-secret [secret]', z.string().optional().describe('Static OIDC client secret (or OIDC_CLIENT_SECRET env)'))
+  .option('--admin-emails [emails]', z.string().optional().describe('Comma-separated allowlist of admin emails'))
   .option('--skip-domain', 'Skip the custom domain prompt')
   .option('--yes', 'Accept all defaults (non-interactive)')
-  .example('npx sigillo self-host')
-  .example('npx sigillo self-host --name sigillo --domain secrets.acme.com')
-  .example('CLOUDFLARE_API_TOKEN=xxx npx sigillo self-host --yes')
-  .example('# Optional, first deploy only: separate AES key instead of deriving it from BETTER_AUTH_SECRET')
-  .example('SIGILLO_ENCRYPTION_KEY="$(openssl rand -base64 32)" npx sigillo self-host')
+  .example('remy-secrets self-host')
+  .example('remy-secrets self-host --name remy-secrets --domain secrets.example.com --oidc-issuer https://id.example.com/api/auth --oidc-client-id remy-secrets --admin-emails admin@example.com')
+  .example('CLOUDFLARE_API_TOKEN=xxx remy-secrets self-host --yes')
   .action(async (options) => {
-    clack.intro(colors.bold('sigillo self-host'))
+    clack.intro(colors.bold('remy-secrets self-host'))
     const releaseLock = acquireLock()
     try {
       await selfHost(options)
@@ -70,6 +72,10 @@ interface SelfHostOptions {
   bundle?: string
   releaseUrl?: string
   domain?: string
+  oidcIssuer?: string
+  oidcClientId?: string
+  oidcClientSecret?: string
+  adminEmails?: string
   skipDomain?: boolean
   yes?: boolean
 }
@@ -109,7 +115,7 @@ async function selfHost(options: SelfHostOptions) {
   // An existing worker is only adopted (updated in place) when it's a known
   // deployment from local state OR it fingerprints as a Sigillo worker.
   // An unrelated worker with the same name must never be overwritten.
-  let workerName = options.name ?? savedDeployments.find((d) => d.accountId === accountId)?.workerName ?? 'sigillo'
+  let workerName = options.name ?? savedDeployments.find((d) => d.accountId === accountId)?.workerName ?? 'remy-secrets'
   let saved: DeploymentState | undefined
   let workerExists = false
   for (;;) {
@@ -176,7 +182,18 @@ async function selfHost(options: SelfHostOptions) {
   spinner.stop('Static assets synced')
 
   spinner.start(`Uploading worker (${Object.keys(bundle.modules).length} modules)`)
-  await uploadWorker(client, { accountId, scriptName: workerName, bundle, databaseId, assetsJwt, ...secrets })
+  await uploadWorker(client, {
+    accountId,
+    scriptName: workerName,
+    bundle,
+    databaseId,
+    assetsJwt,
+    ...secrets,
+    oidcIssuer: options.oidcIssuer ?? process.env.OIDC_ISSUER,
+    oidcClientId: options.oidcClientId ?? process.env.OIDC_CLIENT_ID,
+    oidcClientSecret: options.oidcClientSecret ?? process.env.OIDC_CLIENT_SECRET,
+    adminEmails: options.adminEmails ?? process.env.ADMIN_EMAILS,
+  })
   spinner.stop('Worker deployed')
 
   // ── workers.dev URL ───────────────────────────────────────────────

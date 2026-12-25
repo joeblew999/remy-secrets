@@ -19,7 +19,7 @@ import { readFileSync } from 'node:fs'
 import { CfClient } from './cloudflare.js'
 
 export const RELEASE_INFO_URL = 'https://sigillo.dev/api/selfhost/release/latest'
-const GITHUB_RELEASES_URL = 'https://api.github.com/repos/remorses/sigillo/releases?per_page=30'
+const GITHUB_RELEASES_URL = 'https://api.github.com/repos/joeblew999/remy-secrets/releases?per_page=30'
 export const BUNDLE_ASSET_NAME = 'sigillo-selfhost-bundle.json.gz'
 
 // Keep in sync with app/scripts/build-selfhost-bundle.ts
@@ -68,8 +68,13 @@ export async function fetchReleaseInfo(): Promise<ReleaseInfo> {
   }>
   for (const release of releases) {
     const asset = release.assets.find((a) => a.name === BUNDLE_ASSET_NAME)
-    if (asset && release.tag_name.startsWith('sigillo@')) {
-      return { version: release.tag_name.slice('sigillo@'.length), url: asset.browser_download_url }
+    const prefix = release.tag_name.startsWith('remy-secrets@')
+      ? 'remy-secrets@'
+      : release.tag_name.startsWith('sigillo@')
+        ? 'sigillo@'
+        : null
+    if (asset && prefix) {
+      return { version: release.tag_name.slice(prefix.length), url: asset.browser_download_url }
     }
   }
   throw new Error(`No release with a ${BUNDLE_ASSET_NAME} asset found — self-host bundles start at v0.13.0`)
@@ -348,16 +353,29 @@ export async function uploadWorker(
     /** undefined = worker already exists, inherit stored secrets via keep_bindings */
     betterAuthSecret?: string
     encryptionKey?: string
+    oidcIssuer?: string
+    oidcClientId?: string
+    oidcClientSecret?: string
+    adminEmails?: string
   },
 ): Promise<void> {
   const { bundle } = args
   const bindings: Array<Record<string, unknown>> = [
     { type: 'd1', name: 'DB', id: args.databaseId },
-    { type: 'plain_text', name: 'PROVIDER_URL', text: bundle.providerUrl },
   ]
+  if (args.oidcIssuer) {
+    bindings.push({ type: 'plain_text', name: 'OIDC_ISSUER', text: args.oidcIssuer })
+  } else {
+    bindings.push({ type: 'plain_text', name: 'PROVIDER_URL', text: bundle.providerUrl })
+  }
+  if (args.oidcClientId) bindings.push({ type: 'plain_text', name: 'OIDC_CLIENT_ID', text: args.oidcClientId })
+  if (args.adminEmails) bindings.push({ type: 'plain_text', name: 'ADMIN_EMAILS', text: args.adminEmails })
   if (args.betterAuthSecret) {
     bindings.push({ type: 'secret_text', name: 'BETTER_AUTH_SECRET', text: args.betterAuthSecret })
     if (args.encryptionKey) bindings.push({ type: 'secret_text', name: 'ENCRYPTION_KEY', text: args.encryptionKey })
+  }
+  if (args.oidcClientSecret) {
+    bindings.push({ type: 'secret_text', name: 'OIDC_CLIENT_SECRET', text: args.oidcClientSecret })
   }
 
   const metadata = {

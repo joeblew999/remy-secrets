@@ -23,7 +23,7 @@ pub fn build(b: *std.Build) void {
     }).module("zeke"));
 
     const exe = b.addExecutable(.{
-        .name = "sigillo",
+        .name = "remy-secrets",
         .root_module = exe_mod,
     });
     b.installArtifact(exe);

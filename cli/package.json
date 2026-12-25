@@ -1,9 +1,15 @@
 {
-  "name": "sigillo",
-  "version": "0.15.0",
+  "name": "@joeblew999/remy-secrets",
+  "version": "0.15.1",
   "type": "module",
-  "description": "CLI for Sigillo — self-hostable secret manager. Manage secrets, environments, and configs from the terminal.",
-  "bin": "./dist/bin.js",
+  "description": "CLI for Remy Secrets — self-hosted Cloudflare Workers + D1 secrets manager with standard OIDC and fnox support.",
+  "bin": {
+    "remy-secrets": "./dist/bin.js",
+    "sigillo": "./dist/bin.js"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "files": [
     "dist",
     "zig",
@@ -13,7 +19,7 @@
   ],
   "scripts": {
     "build": "tsc",
-    "cli": "zig build -Dtarget=aarch64-macos && ./zig-out/bin/sigillo",
+    "cli": "zig build -Dtarget=aarch64-macos && ./zig-out/bin/remy-secrets",
     "build:zig": "zig build",
     "build:native": "tsx scripts/build.ts",
     "build:native:macos": "tsx scripts/build.ts darwin-arm64 darwin-x64",
@@ -22,7 +28,7 @@
     "test": "pnpm exec vitest run",
     "test:e2e": "pnpm exec vitest run test/e2e.test.ts",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "if [ -z \"$CI\" ]; then echo 'ERROR: Do not publish manually. Push to main and let CI handle it. Watch CI at https://github.com/remorses/sigillo/actions' && exit 1; fi"
+    "prepublishOnly": "if [ -z \"$CI\" ]; then echo 'ERROR: Do not publish manually. Push to main and let CI handle it. Watch CI at https://github.com/joeblew999/remy-secrets/actions' && exit 1; fi"
   },
   "keywords": [
     "secrets",
@@ -37,12 +43,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/remorses/sigillo.git",
+    "url": "git+https://github.com/joeblew999/remy-secrets.git",
     "directory": "cli"
   },
-  "homepage": "https://github.com/remorses/sigillo",
+  "homepage": "https://github.com/joeblew999/remy-secrets",
   "bugs": {
-    "url": "https://github.com/remorses/sigillo/issues"
+    "url": "https://github.com/joeblew999/remy-secrets/issues"
   },
   "os": [
     "darwin",

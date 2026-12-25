@@ -1,10 +1,8 @@
-# CI for sigillo CLI: cross-compile all Zig targets from a single Linux runner,
-# then publish to npm on push to main.
-#
-# The sigillo CLI has no native platform dependencies (no X11, no system libs),
-# so Zig can cross-compile all targets from one machine.
+# CI for remy-secrets CLI: cross-compile all Zig targets from a single Linux runner,
+# run unit tests (Zig + TypeScript selfhost), publish @joeblew999/remy-secrets to
+# GitHub Packages, and attach standalone binaries + self-host bundle to GitHub Releases.
 
-name: sigillo CLI
+name: remy-secrets CLI
 
 on:
   push:
@@ -19,7 +17,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: sigillo-cli-${{ github.ref }}
+  group: remy-secrets-cli-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,23 +32,25 @@ jobs:
         with:
           version: 0.15.2
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+      - name: Setup tools via mise.toml
+        uses: jdx/mise-action@v2
 
-      - name: Install pnpm
-        run: npm install -g pnpm@10.33.4
-
-      # Install only the cli workspace's dependencies. The cli package has no
-      # workspace deps and only public-npm devDependencies, so this avoids
-      # resolving the app/provider better-auth pkg.pr.new preview packages
-      # (which lack lockfile integrity fields and break a full workspace
-      # install under CI's frozen-lockfile default).
       - name: Install dependencies
-        run: pnpm install --filter sigillo --frozen-lockfile
+        run: pnpm install --filter @joeblew999/remy-secrets --frozen-lockfile
 
-      - name: Build all targets
+      - name: Run Zig unit tests
+        working-directory: cli
+        run: zig build test
+
+      - name: Typecheck CLI
+        working-directory: cli
+        run: pnpm typecheck
+
+      - name: Run self-host unit tests
+        working-directory: cli
+        run: pnpm exec vitest run test/selfhost.test.ts
+
+      - name: Build all Zig targets
         working-directory: cli
         run: pnpm tsx scripts/build.ts
 
@@ -65,8 +65,7 @@ jobs:
           path: cli/dist/
 
   # The publish job ships the app inside the self-host bundle, so the app
-  # typecheck and test suite must pass before anything reaches npm. Same
-  # condition as publish: PRs get app-ci.yml on its own when the app changes.
+  # typecheck, test suite, and fnox Lua plugin E2E must pass first.
   test:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/app-ci.yml
@@ -77,22 +76,14 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
+      packages: write
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          registry-url: "https://registry.npmjs.org"
+      - name: Setup tools via mise.toml
+        uses: jdx/mise-action@v2
 
-      - name: Install pnpm
-        run: npm install -g pnpm@10.33.4
-
-      # Full workspace install: the publish job also builds the app to produce
-      # the self-host bundle (worker modules + assets + migrations) that
-      # `npx sigillo self-host` deploys to customer Cloudflare accounts.
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -113,12 +104,14 @@ jobs:
       - name: List dist contents
         run: ls -laR cli/dist/
 
-      - name: Check if version is already published
+      - name: Check if version is already published to GitHub Packages
         id: version-check
         working-directory: cli
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          PUBLISHED_VERSION=$(npm show sigillo version 2>/dev/null || echo "0.0.0")
+          PUBLISHED_VERSION=$(npm view @joeblew999/remy-secrets version --registry=https://npm.pkg.github.com 2>/dev/null || echo "0.0.0")
           echo "package_version=$PACKAGE_VERSION" >> "$GITHUB_OUTPUT"
           echo "published_version=$PUBLISHED_VERSION" >> "$GITHUB_OUTPUT"
           if [ "$PACKAGE_VERSION" = "$PUBLISHED_VERSION" ]; then
@@ -129,51 +122,36 @@ jobs:
             echo "Will publish $PACKAGE_VERSION (current: $PUBLISHED_VERSION)"
           fi
 
-      # The npm publish token (NPM_TOKEN) is stored in Sigillo, not as a GitHub
-      # secret, so when it expires we only update it once in the Sigillo web UI.
-      # CI only needs the long-lived SIGILLO_TOKEN here. We use the linux-x64
-      # binary just built in the build job to fetch + inject NPM_TOKEN, then map
-      # it to NODE_AUTH_TOKEN (which the setup-node .npmrc reads).
-      # npm requires 2FA to publish, so CI stages the release and a maintainer
-      # approves it at https://www.npmjs.com/settings/xmorse/staged-packages.
-      - name: Stage npm release
+      - name: Publish @joeblew999/remy-secrets to GitHub Packages
         if: steps.version-check.outputs.skip == 'false'
         working-directory: cli
         env:
-          SIGILLO_TOKEN: ${{ secrets.SIGILLO_TOKEN }}
-          SIGILLO_PROJECT: ${{ vars.SIGILLO_PROJECT }}
-          SIGILLO_ENVIRONMENT: prod
+          NPM_CONFIG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          npm install -g npm@11
-          chmod +x dist/linux-x64/sigillo
-          dist/linux-x64/sigillo run --command 'NODE_AUTH_TOKEN=$NPM_TOKEN npm stage publish --access public'
+          echo "@joeblew999:registry=https://npm.pkg.github.com" > .npmrc
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" >> .npmrc
+          bun publish --registry https://npm.pkg.github.com
 
-      # Runs on every push (not just fresh publishes) so a failed upload on a
-      # previous run can heal itself: only assets MISSING from the release are
-      # uploaded. Existing assets are never replaced, so later commits with the
-      # same package version can't silently swap binaries out from under npm.
-      - name: Upload binaries to GitHub Release
+      - name: Upload binaries & self-host bundle to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION="${{ steps.version-check.outputs.package_version }}"
-          TAG="sigillo@${VERSION}"
+          TAG="remy-secrets@${VERSION}"
 
-          # Create the release and tag if they don't exist yet
           if ! gh release view "$TAG" &>/dev/null; then
             git tag "$TAG" || true
             git push origin "$TAG" || true
-            gh release create "$TAG" --title "sigillo@${VERSION}" --notes "Release published by CI. Update these notes after CI completes." --latest
+            gh release create "$TAG" --title "remy-secrets@${VERSION}" --notes "Standalone remy-secrets CLI binaries and self-host Worker bundle." --latest
           fi
 
-          # Create platform tarballs (unix)
           for platform in darwin-arm64 darwin-x64 linux-x64 linux-arm64; do
-            tar -czf "sigillo-${TAG}-${platform}.tar.gz" -C "cli/dist/${platform}" .
+            tar -czf "remy-secrets-${TAG}-${platform}.tar.gz" -C "cli/dist/${platform}" .
           done
 
-          # Create zips for Windows
           for platform in win32-x64 win32-arm64; do
-            (cd "cli/dist/${platform}" && zip -r "../../../sigillo-${TAG}-${platform}.zip" .)
+            (cd "cli/dist/${platform}" && zip -r "../../../remy-secrets-${TAG}-${platform}.zip" .)
           done
 
           EXISTING=$(gh release view "$TAG" --json assets --jq '.assets[].name')
@@ -189,10 +167,10 @@ jobs:
             fi
           }
 
-          upload_if_missing "sigillo-${TAG}-darwin-arm64.tar.gz"
-          upload_if_missing "sigillo-${TAG}-darwin-x64.tar.gz"
-          upload_if_missing "sigillo-${TAG}-linux-x64.tar.gz"
-          upload_if_missing "sigillo-${TAG}-linux-arm64.tar.gz"
-          upload_if_missing "sigillo-${TAG}-win32-x64.zip"
-          upload_if_missing "sigillo-${TAG}-win32-arm64.zip"
+          upload_if_missing "remy-secrets-${TAG}-darwin-arm64.tar.gz"
+          upload_if_missing "remy-secrets-${TAG}-darwin-x64.tar.gz"
+          upload_if_missing "remy-secrets-${TAG}-linux-x64.tar.gz"
+          upload_if_missing "remy-secrets-${TAG}-linux-arm64.tar.gz"
+          upload_if_missing "remy-secrets-${TAG}-win32-x64.zip"
+          upload_if_missing "remy-secrets-${TAG}-win32-arm64.zip"
           upload_if_missing "app/dist/sigillo-selfhost-bundle.json.gz"

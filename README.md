@@ -79,14 +79,14 @@ bun scripts/verify-security.ts --url https://secrets.example.com
     <br/>
 </div>
 
-Sigillo replaces `.env` files with a **cloud-based secrets manager** you can self-host. Prefix your commands with `sigillo run` and secrets are injected as environment variables, never written to disk.
+Sigillo replaces `.env` files with a **cloud-based secrets manager** you can self-host. Prefix your commands with `remy-secrets run` and secrets are injected as environment variables, never written to disk.
 
 ```bash
 # instead of this
 source .env && next dev
 
 # do this
-sigillo run -- next dev
+remy-secrets run -- next dev
 ```
 
 ```diagram
@@ -139,8 +139,8 @@ Secrets are **automatically redacted** from process output so they never leak in
 
 ### Why agents need this
 
-- **Don't let agents read your secrets**: agents should never see your raw secret values. Instead of giving agents access to `.env` files, use `sigillo run` to inject secrets into processes without exposing them.
-- **Automatic output redaction**: `sigillo run` replaces secret values in stdout/stderr with `*`, so secrets never enter your chat context window. Even if an agent runs `printenv`, it won't see the real values in the output.
+- **Don't let agents read your secrets**: agents should never see your raw secret values. Instead of giving agents access to `.env` files, use `remy-secrets run` to inject secrets into processes without exposing them.
+- **Automatic output redaction**: `remy-secrets run` replaces secret values in stdout/stderr with `*`, so secrets never enter your chat context window. Even if an agent runs `printenv`, it won't see the real values in the output.
 
 ## Install skill for AI agents
 
@@ -167,7 +167,7 @@ npm i -g sigillo
 **Run without installing** via npx or bunx:
 
 ```bash
-npx sigillo run -- next dev
+npx @joeblew999/remy-secrets run -- next dev
 bunx sigillo run -- next dev
 ```
 
@@ -178,24 +178,24 @@ bunx sigillo run -- next dev
 **2. Login from the terminal** (opens a browser for device flow authentication):
 
 ```bash
-sigillo login
+remy-secrets login
 ```
 
 **3. Link your project** (picks the default project and environment for this directory):
 
 ```bash
-sigillo setup
+remy-secrets setup
 ```
 
-This saves the project and environment for the current directory in `~/.sigillo/config.json` (not in the repo). Run it in the project root if you have a single project, or in each subfolder of a monorepo. Since the config is local to your machine, you need to run `sigillo setup` again after cloning the repo on a new machine. Alternatively, skip setup entirely and always pass `--project` and `--env` (or `-c`) flags.
+This saves the project and environment for the current directory in `~/.sigillo/config.json` (not in the repo). Run it in the project root if you have a single project, or in each subfolder of a monorepo. Since the config is local to your machine, you need to run `remy-secrets setup` again after cloning the repo on a new machine. Alternatively, skip setup entirely and always pass `--project` and `--env` (or `-c`) flags.
 
 **4. Run your app** with secrets injected as environment variables:
 
 ```bash
-sigillo run -- next dev
+remy-secrets run -- next dev
 ```
 
-That's it. No `.env` files, no copy-pasting keys. Go back to [sigillo.dev](https://sigillo.dev) any time to add, edit, or rotate secrets. The next `sigillo run` picks them up automatically.
+That's it. No `.env` files, no copy-pasting keys. Go back to [sigillo.dev](https://sigillo.dev) any time to add, edit, or rotate secrets. The next `remy-secrets run` picks them up automatically.
 
 Migrating from Doppler? See the [Doppler migration guide](https://github.com/remorses/sigillo/blob/main/docs/doppler-migration.md).
 
@@ -236,7 +236,7 @@ Organizations group projects and team members together. You need one before crea
 **CLI:**
 
 ```bash
-sigillo orgs create --name my-company
+remy-secrets orgs create --name my-company
 ```
 
 **Dashboard:** Go to [sigillo.dev](https://sigillo.dev) and click "Create Organization" from the sidebar.
@@ -246,59 +246,59 @@ sigillo orgs create --name my-company
 A project holds secrets for one app or service. Creating a project automatically gives you three environments: **dev**, **preview**, and **prod**.
 
 ```bash
-sigillo orgs   # find your org ID
-sigillo projects create --org <ORG_ID> --name my-app
+remy-secrets orgs   # find your org ID
+remy-secrets projects create --org <ORG_ID> --name my-app
 ```
 
 **Dashboard:** Open your org, click "New Project", and give it a name. The three default environments are created for you.
 
 ### Link a directory
 
-`sigillo setup` saves the **default project and environment** for the current directory. This is a local-only setting stored in `~/.sigillo/config.json`, not in the repository. After setup, every `sigillo run` in that directory (or any subdirectory) resolves the right secrets without extra flags.
+`remy-secrets setup` saves the **default project and environment** for the current directory. This is a local-only setting stored in `~/.sigillo/config.json`, not in the repository. After setup, every `remy-secrets run` in that directory (or any subdirectory) resolves the right secrets without extra flags.
 
 Run it in the **project root** for single-project repos, or in **each subfolder** of a monorepo:
 
 ```bash
 # single project
 cd my-app
-sigillo setup --project <PROJECT_ID> --env dev
+remy-secrets setup --project <PROJECT_ID> --env dev
 
 # monorepo
 cd monorepo/api     && sigillo setup --project api_xxx --env dev
 cd monorepo/web     && sigillo setup --project web_xxx --env dev
 ```
 
-Since the config lives on your machine (not in the repo), you need to re-run `sigillo setup` after cloning on a new machine. If you prefer not to run setup at all, you can always pass `--project` and `--env` explicitly:
+Since the config lives on your machine (not in the repo), you need to re-run `remy-secrets setup` after cloning on a new machine. If you prefer not to run setup at all, you can always pass `--project` and `--env` explicitly:
 
 ```bash
-sigillo run --project <PROJECT_ID> -c dev -- next dev
+remy-secrets run --project <PROJECT_ID> -c dev -- next dev
 ```
 
-Without flags, `sigillo setup` shows an interactive picker. Use `--project` and `--env` for non-interactive/CI workflows.
+Without flags, `remy-secrets setup` shows an interactive picker. Use `--project` and `--env` for non-interactive/CI workflows.
 
 ### Add secrets
 
 Add the secrets your app needs. You can set real values now, or leave them empty and fill them in later from the dashboard.
 
 ```bash
-sigillo secrets set DATABASE_URL "postgres://localhost:5432/mydb" -c dev
-sigillo secrets set API_KEY "" -c dev
-sigillo secrets set AUTH_SECRET "" -c dev
+remy-secrets secrets set DATABASE_URL "postgres://localhost:5432/mydb" -c dev
+remy-secrets secrets set API_KEY "" -c dev
+remy-secrets secrets set AUTH_SECRET "" -c dev
 ```
 
 Repeat for other environments:
 
 ```bash
-sigillo secrets set DATABASE_URL "" -c preview
-sigillo secrets set DATABASE_URL "" -c prod
+remy-secrets secrets set DATABASE_URL "" -c preview
+remy-secrets secrets set DATABASE_URL "" -c prod
 ```
 
 For encryption keys or auth secrets, generate a real random value right away:
 
 ```bash
-sigillo secrets set AUTH_SECRET "$(openssl rand -base64 32)" -c dev
-sigillo secrets set AUTH_SECRET "$(openssl rand -base64 32)" -c preview
-sigillo secrets set AUTH_SECRET "$(openssl rand -base64 32)" -c prod
+remy-secrets secrets set AUTH_SECRET "$(openssl rand -base64 32)" -c dev
+remy-secrets secrets set AUTH_SECRET "$(openssl rand -base64 32)" -c preview
+remy-secrets secrets set AUTH_SECRET "$(openssl rand -base64 32)" -c prod
 ```
 
 **Dashboard:** Open your project at `sigillo.dev/orgs/<ORG_ID>/projects/<PROJECT_ID>/envs/dev` to add or edit secrets from the web UI. You can toggle between environments using the tabs.
@@ -306,15 +306,15 @@ sigillo secrets set AUTH_SECRET "$(openssl rand -base64 32)" -c prod
 ### Verify and run
 
 ```bash
-sigillo secrets -c dev   # list secret names (values hidden)
-sigillo run -c dev -- pnpm dev
+remy-secrets secrets -c dev   # list secret names (values hidden)
+remy-secrets run -c dev -- pnpm dev
 ```
 
 ## Features
 
 | Feature | Description |
 |---|---|
-| **Secret injection** | `sigillo run -- <cmd>` injects secrets as env vars, no files on disk |
+| **Secret injection** | `remy-secrets run -- <cmd>` injects secrets as env vars, no files on disk |
 | **Output redaction** | High-entropy values automatically replaced with `*` in stdout/stderr |
 | **File mount** | `--mount .env` writes secrets to the given file path, deletes it after the process exits |
 | **Organizations** | Multi-tenant orgs with admin/member roles and invite links |
@@ -330,52 +330,52 @@ sigillo run -c dev -- pnpm dev
 
 ## CLI reference
 
-### `sigillo login`
+### `remy-secrets login`
 
 Authenticate via device flow or bearer token.
 
 ```bash
-sigillo login                                              # interactive device flow
-sigillo login --token sig_xxx                              # save existing API token
-sigillo login --api-url https://my-instance.dev --scope .  # custom instance, scoped to current dir
+remy-secrets login                                              # interactive device flow
+remy-secrets login --token sig_xxx                              # save existing API token
+remy-secrets login --api-url https://my-instance.dev --scope .  # custom instance, scoped to current dir
 ```
 
-### `sigillo setup`
+### `remy-secrets setup`
 
 Save the default project and environment for the current directory. This is stored locally in `~/.sigillo/config.json`, not in the repo, so it needs to be done on each machine after cloning. Run it in the project root, or in each subfolder of a monorepo. You can skip setup entirely by always passing `--project` and `--env` flags to other commands.
 
 ```bash
-sigillo setup                                    # interactive project/env picker
-sigillo setup --project proj_abc --env dev        # non-interactive
+remy-secrets setup                                    # interactive project/env picker
+remy-secrets setup --project proj_abc --env dev        # non-interactive
 ```
 
-### `sigillo run`
+### `remy-secrets run`
 
 Execute a command with secrets injected as environment variables.
 
 ```bash
-sigillo run -- next dev                                          # inject secrets from the configured env
-sigillo run -c dev -- next dev                                   # use the dev environment
-sigillo run -c preview -- next dev                               # use the preview environment
-sigillo run -c production -- next build                          # use the production environment
-sigillo run -- printenv                                          # verify which vars are injected (values redacted)
-sigillo run --command 'echo $MY_SECRET'                          # shell string mode
-sigillo run --mount .env -- npm start                            # write to file, clean up after
-sigillo run --mount config.json --mount-format json -- next dev  # mount as JSON
-sigillo run --disable-redaction -- ./my-script.sh                # opt out of output redaction
+remy-secrets run -- next dev                                          # inject secrets from the configured env
+remy-secrets run -c dev -- next dev                                   # use the dev environment
+remy-secrets run -c preview -- next dev                               # use the preview environment
+remy-secrets run -c production -- next build                          # use the production environment
+remy-secrets run -- printenv                                          # verify which vars are injected (values redacted)
+remy-secrets run --command 'echo $MY_SECRET'                          # shell string mode
+remy-secrets run --mount .env -- npm start                            # write to file, clean up after
+remy-secrets run --mount config.json --mount-format json -- next dev  # mount as JSON
+remy-secrets run --disable-redaction -- ./my-script.sh                # opt out of output redaction
 ```
 
 Use **`--command`** when you need shell features like `&&`, pipes, redirects, or `$VARIABLE` expansion. Wrap the command in single quotes so your parent shell does not expand secret variables before Sigillo injects them.
 
 ```bash
 # Wrong: your shell expands $DATABASE_URL before sigillo starts
-sigillo run --command "psql $DATABASE_URL -c 'select 1'"
+remy-secrets run --command "psql $DATABASE_URL -c 'select 1'"
 
 # Right: $DATABASE_URL expands inside sigillo's child shell
-sigillo run --command 'psql $DATABASE_URL -c "select 1"'
+remy-secrets run --command 'psql $DATABASE_URL -c "select 1"'
 ```
 
-Put **non-secret env vars before** `sigillo run`, especially in package scripts. This keeps regular build flags visible while secrets still come from Sigillo.
+Put **non-secret env vars before** `remy-secrets run`, especially in package scripts. This keeps regular build flags visible while secrets still come from Sigillo.
 
 ```json
 {
@@ -389,67 +389,67 @@ Put **non-secret env vars before** `sigillo run`, especially in package scripts.
 
 ### Local package binaries
 
-When you run `sigillo run` through a package manager script (`pnpm run`, `bun run`, `npm run`), the package manager adds `node_modules/.bin` to `PATH` before Sigillo starts. Sigillo inherits that `PATH` and passes it to the child process, so local binaries like `vite`, `tsc`, `wrangler` are all available without prefixing with `pnpm exec` or `npx`.
+When you run `remy-secrets run` through a package manager script (`pnpm run`, `bun run`, `npm run`), the package manager adds `node_modules/.bin` to `PATH` before Sigillo starts. Sigillo inherits that `PATH` and passes it to the child process, so local binaries like `vite`, `tsc`, `wrangler` are all available without prefixing with `pnpm exec` or `npx`.
 
 ```bash
 # in package.json scripts, local bins just work:
-sigillo run -- vite build          # vite found via node_modules/.bin
-sigillo run -- wrangler deploy     # wrangler found via node_modules/.bin
-sigillo run -- tsc --noEmit        # tsc found via node_modules/.bin
+remy-secrets run -- vite build          # vite found via node_modules/.bin
+remy-secrets run -- wrangler deploy     # wrangler found via node_modules/.bin
+remy-secrets run -- tsc --noEmit        # tsc found via node_modules/.bin
 
 # same with --command:
-sigillo run --command 'vite build && wrangler deploy'
+remy-secrets run --command 'vite build && wrangler deploy'
 ```
 
-This also works when running `sigillo run` directly with `pnpm exec` or `bunx`:
+This also works when running `remy-secrets run` directly with `pnpm exec` or `bunx`:
 
 ```bash
 pnpm exec sigillo run -- vite dev
 bunx sigillo run -- next build
 ```
 
-If you installed Sigillo globally (via `curl` or `npm i -g`), running `sigillo run` outside a package manager script means `node_modules/.bin` is **not** in `PATH`. In that case, use the full path or prefix with `npx`/`pnpm exec` inside the child command, or run Sigillo from a package script instead.
+If you installed Sigillo globally (via `curl` or `npm i -g`), running `remy-secrets run` outside a package manager script means `node_modules/.bin` is **not** in `PATH`. In that case, use the full path or prefix with `npx`/`pnpm exec` inside the child command, or run Sigillo from a package script instead.
 
-### `sigillo secrets`
+### `remy-secrets secrets`
 
 Manage individual secrets.
 
 ```bash
-sigillo secrets                           # list secret names
-sigillo secrets get DATABASE_URL          # get a single value
-sigillo secrets get DATABASE_URL --force  # allow value output inside agent shells
-sigillo secrets set API_KEY sk-live-xxx   # set a value
+remy-secrets secrets                           # list secret names
+remy-secrets secrets get DATABASE_URL          # get a single value
+remy-secrets secrets get DATABASE_URL --force  # allow value output inside agent shells
+remy-secrets secrets set API_KEY sk-live-xxx   # set a value
 echo "multiline\nvalue" | sigillo secrets set CERT  # set from stdin
-sigillo secrets delete OLD_KEY            # delete
-sigillo secrets download                  # download all (YAML)
-sigillo secrets download --format json    # download as JSON
-sigillo secrets download --format env     # download as .env
+remy-secrets secrets delete OLD_KEY            # delete
+remy-secrets secrets download                  # download all (YAML)
+remy-secrets secrets download --format json    # download as JSON
+remy-secrets secrets download --format env     # download as .env
 ```
 
-Inside AI agent shells, `secrets get` and `secrets download` refuse to print raw values to a terminal unless you pass `--force`. Prefer `sigillo run` or a direct pipe so secret values go straight to the tool that needs them, not into the chat context.
+Inside AI agent shells, `secrets get` and `secrets download` refuse to print raw values to a terminal unless you pass `--force`. Prefer `remy-secrets run` or a direct pipe so secret values go straight to the tool that needs them, not into the chat context.
 
 ```bash
-sigillo run --command 'psql "$DATABASE_URL" -c "select 1"'
-sigillo secrets download --format env | fly secrets import --app my-app
+remy-secrets run --command 'psql "$DATABASE_URL" -c "select 1"'
+remy-secrets secrets download --format env | fly secrets import --app my-app
 ```
 
-### `sigillo projects`
+### `remy-secrets projects`
 
 ```bash
-sigillo projects                                    # list all projects
-sigillo projects create --org org_abc --name my-app # create project
-sigillo projects get proj_abc                       # show project details
-sigillo projects update proj_abc --name new-name    # rename
-sigillo projects delete proj_abc                    # delete
+remy-secrets projects                                    # list all projects
+remy-secrets projects create --org org_abc --name my-app # create project
+remy-secrets projects get proj_abc                       # show project details
+remy-secrets projects update proj_abc --name new-name    # rename
+remy-secrets projects delete proj_abc                    # delete
 ```
 
-### `sigillo environments`
+### `remy-secrets environments`
 
 ```bash
-sigillo environments                                                         # list environments
-sigillo environments create --project proj_abc --name Staging --slug staging  # create
-sigillo environments rename env_abc --name Production --slug prod             # rename
-sigillo environments delete env_abc                                          # delete
+remy-secrets environments                                                         # list environments
+remy-secrets environments create --project proj_abc --name Staging --slug staging  # create
+remy-secrets environments rename env_abc --name Production --slug prod             # rename
+remy-secrets environments delete env_abc                                          # delete
 ```
 
 ### Global flags
@@ -482,7 +482,7 @@ Most commands that resolve auth, project, or environment from config accept thes
 Upload secrets to a Cloudflare Worker using `wrangler secret bulk`:
 
 ```bash
-sigillo secrets download -c production --format env |
+remy-secrets secrets download -c production --format env |
   wrangler secret bulk --env=""
 ```
 
@@ -511,14 +511,14 @@ Wrangler environment at deployment time.
 `vercel env add` only accepts one variable at a time. Use the `xargs` format to pipe them:
 
 ```bash
-sigillo secrets download -c production --format xargs | \
+remy-secrets secrets download -c production --format xargs | \
   xargs -0 -n2 sh -c 'printf %s "$2" | vercel env add "$1" production --force' sh
 ```
 
 Add `--sensitive` to mark values as sensitive in Vercel:
 
 ```bash
-sigillo secrets download -c production --format xargs | \
+remy-secrets secrets download -c production --format xargs | \
   xargs -0 -n2 sh -c 'printf %s "$2" | vercel env add "$1" production --sensitive --force' sh
 ```
 
@@ -534,17 +534,17 @@ As a `package.json` script:
 
 ### Fly.io
 
-`fly secrets import` reads `NAME=VALUE` pairs from stdin. Pipe `sigillo secrets download` directly, no temp file needed:
+`fly secrets import` reads `NAME=VALUE` pairs from stdin. Pipe `remy-secrets secrets download` directly, no temp file needed:
 
 ```bash
-sigillo secrets download -c production --format env | fly secrets import --app my-app
+remy-secrets secrets download -c production --format env | fly secrets import --app my-app
 ```
 
 By default `fly secrets import` triggers a machine restart once secrets are staged. Use `--stage` to skip the restart and deploy separately:
 
 ```bash
 # stage without restarting
-sigillo secrets download -c production --format env | fly secrets import --app my-app --stage
+remy-secrets secrets download -c production --format env | fly secrets import --app my-app --stage
 # then deploy when ready
 fly deploy --app my-app
 ```
@@ -565,14 +565,14 @@ Add as `package.json` scripts:
 Mount secrets as a Docker env file:
 
 ```bash
-sigillo secrets download --format docker > .env.docker
+remy-secrets secrets download --format docker > .env.docker
 docker run --env-file .env.docker my-image
 ```
 
 Or inject at build time:
 
 ```bash
-sigillo run -- docker compose up
+remy-secrets run -- docker compose up
 ```
 
 ### CI / GitHub Actions
@@ -586,7 +586,7 @@ Use an API token for non-interactive environments:
     SIGILLO_PROJECT: ${{ vars.SIGILLO_PROJECT }}
     SIGILLO_ENVIRONMENT: ${{ vars.SIGILLO_ENVIRONMENT }}
   run: |
-    npx sigillo run -- next build
+    npx @joeblew999/remy-secrets run -- next build
 ```
 
 ### .NET
@@ -594,7 +594,7 @@ Use an API token for non-interactive environments:
 Download secrets as a hierarchical JSON file (keys with `__` become nested objects):
 
 ```bash
-sigillo secrets download --format dotnet-json > appsettings.Secrets.json
+remy-secrets secrets download --format dotnet-json > appsettings.Secrets.json
 ```
 
 `DB__HOST=localhost` becomes `{ "Db": { "Host": "localhost" } }`.
@@ -620,17 +620,17 @@ This means you don't need Google OAuth credentials and the deployment is a singl
 The fastest way to self-host — no git clone, no build step:
 
 ```bash
-npx sigillo self-host
+npx @joeblew999/remy-secrets self-host
 ```
 
 It logs into Cloudflare (reusing your `wrangler login` when present, or an OAuth browser flow, or a pre-filled API token link that works over SSH), creates the Worker and D1 database, applies migrations, and prints your instance URL. **Re-run the same command anytime to update** — only new migrations are applied and your auth secret is never rotated.
 
 ```bash
 # non-interactive (CI/agents)
-CLOUDFLARE_API_TOKEN=xxx npx sigillo self-host --yes
+CLOUDFLARE_API_TOKEN=xxx npx @joeblew999/remy-secrets self-host --yes
 
 # custom worker name and domain
-npx sigillo self-host --name sigillo --domain secrets.acme.com
+npx @joeblew999/remy-secrets self-host --name sigillo --domain secrets.acme.com
 ```
 
 ### Deploy from source
@@ -797,7 +797,7 @@ Two auth paths depending on the environment:
   sigillo run -- next dev             sigillo run -- next build
 ```
 
-**Local**: interactive device flow (RFC 8628). Run `sigillo login` once, then the session is reused.
+**Local**: interactive device flow (RFC 8628). Run `remy-secrets login` once, then the session is reused.
 
 **CI**: set `SIGILLO_TOKEN` as a secret in your CI provider. No browser needed, no interactive prompts.
 

@@ -58,8 +58,8 @@ import { ENV_DESCRIPTION_MAX_LENGTH, SECRET_NAME_REGEX, isRenderableSecretName, 
 const fetchLatestSelfhostRelease = memoize({
   namespace: 'selfhost-release',
   fn: async (): Promise<{ version: string; url: string } | null> => {
-    const res = await fetch('https://api.github.com/repos/remorses/sigillo/releases?per_page=30', {
-      headers: { 'User-Agent': 'sigillo-app', Accept: 'application/vnd.github+json' },
+    const res = await fetch('https://api.github.com/repos/joeblew999/remy-secrets/releases?per_page=30', {
+      headers: { 'User-Agent': 'remy-secrets-app', Accept: 'application/vnd.github+json' },
     })
     if (!res.ok) return null
     const releases: Array<{
@@ -68,8 +68,13 @@ const fetchLatestSelfhostRelease = memoize({
     }> = await res.json()
     for (const release of releases) {
       const asset = release.assets.find((a) => a.name === 'sigillo-selfhost-bundle.json.gz')
-      if (asset && release.tag_name.startsWith('sigillo@')) {
-        return { version: release.tag_name.slice('sigillo@'.length), url: asset.browser_download_url }
+      const prefix = release.tag_name.startsWith('remy-secrets@')
+        ? 'remy-secrets@'
+        : release.tag_name.startsWith('sigillo@')
+          ? 'sigillo@'
+          : null
+      if (asset && prefix) {
+        return { version: release.tag_name.slice(prefix.length), url: asset.browser_download_url }
       }
     }
     return null

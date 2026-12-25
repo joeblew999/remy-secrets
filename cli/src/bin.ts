@@ -32,7 +32,7 @@ if (!supportedTargets.has(target)) {
   process.exit(1)
 }
 
-const binaryName = process.platform === 'win32' ? 'sigillo.exe' : 'sigillo'
+const binaryName = process.platform === 'win32' ? 'remy-secrets.exe' : 'remy-secrets'
 const binaryPath = join(__dirname, target, binaryName)
 
 if (!existsSync(binaryPath)) {
