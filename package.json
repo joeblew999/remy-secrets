@@ -1,12 +1,20 @@
 {
-  "name": "sigillo",
+  "name": "remy-secrets",
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "pnpm --filter sigillo-app dev",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter sigillo-app test && bun scripts/test-fnox-plugin.ts",
+    "test": "pnpm --filter sigillo-app test && pnpm --dir cli exec vitest run test/selfhost.test.ts && bun scripts/test-fnox-plugin.ts",
+    "test:app": "pnpm --filter sigillo-app test",
+    "test:cli": "pnpm --dir cli exec vitest run test/selfhost.test.ts",
     "test:fnox": "bun scripts/test-fnox-plugin.ts",
-    "build": "pnpm --filter sigillo-app build",
+    "build": "pnpm --filter sigillo-app build && pnpm --dir cli build",
+    "build:app": "pnpm --filter sigillo-app build",
+    "build:cli": "pnpm --dir cli build",
+    "build:bundle": "pnpm --filter sigillo-app build && pnpm --filter sigillo-app bundle:selfhost",
+    "verify:security": "bun scripts/verify-security.ts",
+    "migrate:fnox": "bun scripts/migrate-from-fnox.ts",
     "deploy": "wrangler d1 migrations apply DB --remote --config app/wrangler.jsonc && wrangler deploy --config app/wrangler.jsonc"
   }
 }

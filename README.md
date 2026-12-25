@@ -136,8 +136,26 @@ See [`SECURITY.md`](https://github.com/joeblew999/remy-secrets/blob/main/SECURIT
 Verify any live deployment yourself with one command:
 
 ```sh
-bun scripts/verify-security.ts --url https://secrets.example.com
+pnpm run verify:security -- --url https://secrets.example.com
 ```
+
+### 4. Contributor (working in this repo)
+
+Install the exact toolchain with `mise install` (`mise.toml`), then `pnpm install`:
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Run the web app + API locally on Cloudflare Workerd |
+| `pnpm typecheck` | Typecheck all workspace packages (`app`, `cli`, `db`, `provider`) |
+| `pnpm test` | Run all tests (app integration, CLI self-host, and real `fnox` Lua plugin E2E) |
+| `pnpm test:app` | Run the Cloudflare Workers + D1 app test suite |
+| `pnpm test:cli` | Run the CLI self-host unit tests |
+| `pnpm test:fnox` | Run the `fnox` Lua provider plugin E2E test against real `fnox` |
+| `pnpm build` | Build both the app Worker and the CLI TypeScript launcher |
+| `pnpm build:bundle` | Build the gzipped self-host Worker bundle (`app/dist/sigillo-selfhost-bundle.json.gz`) |
+| `pnpm verify:security -- --url <url>` | Run live security probes against any deployed instance |
+| `pnpm migrate:fnox -- --url <url> --org <id> --user <id> --repos <dirs> --rewrite` | Migrate repos' `fnox.toml` + secrets from another vault with SHA-256 verification |
+| `pnpm deploy` | Apply D1 migrations and deploy the Worker via Wrangler |
 
 ---
 
