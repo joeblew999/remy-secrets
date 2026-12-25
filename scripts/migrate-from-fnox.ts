@@ -93,11 +93,27 @@ function readKeychainToken(account: string): string | null {
   return token || null
 }
 
+function resolveFnoxBinary(): string | null {
+  const which = Bun.spawnSync(['which', 'fnox'], { stdout: 'pipe', stderr: 'pipe' })
+  if (which.exitCode !== 0) return null
+  const bin = which.stdout.toString('utf8').trim()
+  if (!bin) return null
+  // Resolve symlinks (e.g. mise shims) so macOS Keychain ACL matches the real binary
+  const real = Bun.spawnSync(['realpath', bin], { stdout: 'pipe', stderr: 'pipe' })
+  return real.exitCode === 0 ? real.stdout.toString('utf8').trim() : bin
+}
+
 function writeKeychainToken(account: string, token: string): void {
-  const proc = Bun.spawnSync(
-    ['security', 'add-generic-password', '-U', '-s', TOKEN_SERVICE, '-a', account, '-w', token],
-    { stdout: 'pipe', stderr: 'pipe' },
-  )
+  const fnoxBin = resolveFnoxBinary()
+  const trustArgs = fnoxBin ? `-T ${fnoxBin} -T /usr/bin/security` : '-T /usr/bin/security'
+  // Pass via stdin (`security -i`) so the token never appears in process args, and pre-trust fnox
+  // so macOS Keychain does not pop up an access prompt for every newly migrated project.
+  const cmd = `add-generic-password -U -s ${TOKEN_SERVICE} -a ${account} -w ${token} ${trustArgs}\n`
+  const proc = Bun.spawnSync(['security', '-i'], {
+    stdin: new TextEncoder().encode(cmd),
+    stdout: 'pipe',
+    stderr: 'pipe',
+  })
   if (proc.exitCode !== 0) {
     throw new Error(`Failed to store keychain token for ${account}: ${proc.stderr.toString('utf8')}`)
   }
