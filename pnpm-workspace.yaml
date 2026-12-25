@@ -3,6 +3,11 @@
 packages:
   - ./*
 
+allowBuilds:
+  '@opencode/cli': false
+  esbuild: true
+  workerd: true
+
 minimumReleaseAgeExclude:
   - '@better-auth/core@1.7.28'
   - '@better-auth/drizzle-adapter@1.7.28'

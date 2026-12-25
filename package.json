@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter sigillo-app test && bun scripts/test-fnox-plugin.ts",
+    "test:fnox": "bun scripts/test-fnox-plugin.ts",
     "build": "pnpm --filter sigillo-app build",
     "deploy": "wrangler d1 migrations apply DB --remote --config app/wrangler.jsonc && wrangler deploy --config app/wrangler.jsonc"
   }

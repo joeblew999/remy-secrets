@@ -1,3 +1,51 @@
+# Remy Secrets
+
+Self-hosted Cloudflare Workers + D1 secrets manager (fork of [Sigillo](https://github.com/remorses/sigillo)) with:
+
+1. **Standard OIDC sign-in (no `auth.sigillo.dev` lock-in):** configure `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `ADMIN_EMAILS` (for example, pointed at [Remy ID](https://github.com/joeblew999/remy-id)).
+2. **First-class [`fnox`](https://fnox.jdx.dev) Lua provider plugin ([`provider.lua`](provider.lua)):** use `fnox` + `mise` in every repo with zero NodeWarden, zero `bw`, and zero custom runner scripts.
+
+## Use with `fnox` in any repo
+
+Add `remy-secrets` to your repo's `fnox.toml`:
+
+```toml
+[plugins]
+remy-secrets = "joeblew999/remy-secrets"
+
+[providers.remy]
+type = "lua"
+plugin = "remy-secrets"
+options = { url = "https://secrets.ubuntusoftware.net", project = "my-app", env = "production" }
+
+[secrets]
+CLOUDFLARE_API_TOKEN = { provider = "remy", value = "CLOUDFLARE_API_TOKEN" }
+```
+
+Then run:
+
+```sh
+export REMY_SECRETS_TOKEN=…   # scoped project token from Remy Secrets
+fnox plugin install
+fnox provider test remy
+fnox exec -- your-command
+```
+
+Supports `fnox get`, `fnox exec` (single batch HTTP call), `fnox set` (writes to Remy Secrets), and `fnox provider test`.
+
+## Self-host with your own OIDC provider (e.g. Remy ID)
+
+Set these Worker vars/secrets on your Cloudflare deployment:
+
+- `OIDC_ISSUER` — e.g. `https://remy-id.ubuntusoftware.net/api/auth`
+- `OIDC_CLIENT_ID` — registered OAuth client ID (callback: `https://<your-host>/api/auth/callback/sigillo`)
+- `OIDC_CLIENT_SECRET` — OAuth client secret (leave empty for public PKCE clients)
+- `ADMIN_EMAILS` — comma-separated list of approved email addresses
+- `BETTER_AUTH_SECRET` — 32+ random bytes (required)
+- `ENCRYPTION_KEY` — optional 32-byte base64 AES-256-GCM key (derived from `BETTER_AUTH_SECRET` if omitted)
+
+---
+
 <div align='center' class='hidden'>
     <br/>
     <br/>
