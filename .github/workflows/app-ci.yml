@@ -14,6 +14,8 @@ on:
       - 'app/**'
       - 'db/**'
       - 'provider/**'
+      - 'provider.lua'
+      - 'scripts/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -25,6 +27,8 @@ on:
       - 'app/**'
       - 'db/**'
       - 'provider/**'
+      - 'provider.lua'
+      - 'scripts/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -46,6 +50,11 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Setup Bun and fnox
+        uses: jdx/mise-action@v2
+        with:
+          install_args: bun fnox
+
       - name: Install pnpm
         run: npm install -g pnpm@10.33.4
 
@@ -57,3 +66,6 @@ jobs:
 
       - name: Test app
         run: pnpm --dir app test
+
+      - name: Test fnox Lua provider plugin
+        run: bun scripts/test-fnox-plugin.ts

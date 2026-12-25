@@ -287,9 +287,20 @@ export async function getAuth(request: Request) {
       },
       session: {
         create: {
-          // The device flow token exchange is a CLI or agent login. Mark the
-          // session so it can never enroll the first passkey (see passkey.ts).
+          // Enforce ADMIN_EMAILS on every new session (not just user creation) so removing
+          // an email immediately blocks new sign-ins. Also mark device-flow sessions as `cli`
+          // so they can never enroll the first passkey (see passkey.ts).
           before: async (session, ctx) => {
+            if (oidc.allowedEmails) {
+              const row = await db.query.user.findFirst({
+                where: { id: session.userId },
+                columns: { email: true },
+              })
+              const email = (row?.email ?? '').trim().toLowerCase()
+              if (!oidc.allowedEmails.has(email)) {
+                throw new Error('This Remy Secrets instance is restricted to approved email addresses.')
+              }
+            }
             if (ctx?.path !== '/device/token') return
             return { data: { ...session, kind: 'cli' } }
           },
