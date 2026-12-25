@@ -1,64 +1,86 @@
 # Remy Secrets
 
-Self-hosted Cloudflare Workers + D1 secrets manager (fork of [Sigillo](https://github.com/remorses/sigillo)) with:
+A self-hosted secrets vault that runs on your own Cloudflare account (Workers + D1). No `.env` files on disk, no third-party SaaS vault, and no vendor auth lock-in.
 
-1. **Standard OIDC sign-in (no `auth.sigillo.dev` lock-in):** configure `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `ADMIN_EMAILS` (for example, pointed at [Remy ID](https://github.com/joeblew999/remy-id)).
-2. **First-class [`fnox`](https://fnox.jdx.dev) Lua provider plugin ([`provider.lua`](https://github.com/joeblew999/remy-secrets/blob/main/provider.lua)):** use `fnox` + `mise` in every repo with zero NodeWarden, zero `bw`, and zero custom runner scripts.
-3. **Standalone `remy-secrets` CLI (`@joeblew999/remy-secrets`):** cross-compiled Zig binaries for macOS, Linux, and Windows plus `remy-secrets self-host` with full OIDC flags, published to GitHub Packages and GitHub Releases on every release.
+> Fork of [Sigillo](https://github.com/remorses/sigillo) with standard OIDC sign-in (works with [Remy ID](https://github.com/joeblew999/remy-id) or any OIDC provider), a native [`fnox`](https://fnox.jdx.dev) Lua plugin, hardened HTTP security headers, and standalone `remy-secrets` CLI releases.
 
-## Install the `remy-secrets` CLI
+---
 
-**From GitHub Packages (includes `remy-secrets self-host`):**
+## How It Works (The 4 Concepts)
 
-```sh
-bun add -g @joeblew999/remy-secrets --registry=https://npm.pkg.github.com
-# or: npm install -g @joeblew999/remy-secrets --registry=https://npm.pkg.github.com
+```mermaid
+flowchart LR
+  subgraph Human["1. Humans (Web UI)"]
+    U["You / Admin"] -->|"Sign in via OIDC<br/>(e.g. Remy ID)"| V
+  end
+
+  subgraph Vault["2. Your Vault (Cloudflare Worker + D1)"]
+    V["Remy Secrets<br/>AES-256-GCM encrypted"]
+    S["Project: shared<br/>env: production"]
+    P["Project: my-app<br/>env: production / staging"]
+    V --- S
+    V --- P
+  end
+
+  subgraph Machine["3. Machines (Repos & CI)"]
+    F["fnox exec -- cmd<br/>or remy-secrets run -- cmd"]
+    K["OS Keychain / CI env<br/>project-scoped sig_… token"]
+    K -.->|"unlocks only its project"| F
+    F -->|"1 HTTPS request"| V
+  end
 ```
 
-**Or download a standalone binary** (no Node.js/Bun required) from [GitHub Releases](https://github.com/joeblew999/remy-secrets/releases):
+1. **One vault, on your Cloudflare account.** Secrets are encrypted with AES-256-GCM before being stored in your D1 database. Nothing leaves your account.
+2. **Projects & environments replace folders.** Put account-wide keys (like `CLOUDFLARE_API_TOKEN`) in a `shared` project, and each repo's own keys in its own project (`my-app`), split into environments (`production`, `staging`, `dev`).
+3. **Humans sign in with OIDC; machines use project-scoped tokens.**
+   - **Humans** log into the web dashboard through your OIDC provider (such as [Remy ID](https://github.com/joeblew999/remy-id)), restricted to `ADMIN_EMAILS`.
+   - **Repos & CI** authenticate with a `sig_...` token scoped to **one project** (stored in your OS Keychain locally, or as a CI secret). A token for `my-app` cannot read secrets from `other-app` or `shared`.
+4. **Two ways to inject secrets (never written to `.env`):**
+   - **In repos using `fnox` + `mise` (recommended):** declare secret names in `fnox.toml` and run `fnox exec -- <command>`. `fnox` pulls the token from your OS Keychain (`env = false`) and fetches all secrets in one HTTP request.
+   - **Standalone CLI:** run `remy-secrets run -- <command>` to inject secrets and automatically redact them from terminal/CI output.
 
-```sh
-remy-secrets --help
-remy-secrets orgs create --name my-company
-remy-secrets projects create --name my-app
-remy-secrets secrets set API_KEY=…
-remy-secrets run -- your-command
-```
+---
 
-## Use with `fnox` in any repo
+## Quick Start — Pick Your Role
 
-Add `remy-secrets` to your repo's `fnox.toml` (supports both a shared project and per-repo projects with profiles):
+### 1. Developer (using an existing vault with `fnox`)
+
+Add `remy-secrets` to your repo's `fnox.toml`:
 
 ```toml
 [plugins]
 remy-secrets = "joeblew999/remy-secrets"
 
+[providers.sigillo_keychain]
+type = "keychain"
+service = "sigillo-token"
+
 [providers.shared]
 type = "lua"
 plugin = "remy-secrets"
-options = { url = "https://secrets.example.com", project = "shared", env = "production", token_env = "REMY_SECRETS_SHARED_TOKEN" }
+options = { url = "https://secrets.example.com", project = "shared", env = "production", token = { secret = "REMY_SECRETS_SHARED_TOKEN" } }
 
 [providers.project]
 type = "lua"
 plugin = "remy-secrets"
-options = { url = "https://secrets.example.com", project = "my-app", env = "production", token_env = "REMY_SECRETS_TOKEN" }
+options = { url = "https://secrets.example.com", project = "my-app", env = "production", token = { secret = "REMY_SECRETS_PROJECT_TOKEN" } }
 
 [secrets]
+REMY_SECRETS_SHARED_TOKEN = { provider = "sigillo_keychain", value = "shared", env = false }
+REMY_SECRETS_PROJECT_TOKEN = { provider = "sigillo_keychain", value = "my-app", env = false }
+
 CLOUDFLARE_API_TOKEN = { provider = "shared", value = "CLOUDFLARE_API_TOKEN" }
 BETTER_AUTH_SECRET = { provider = "project", value = "BETTER_AUTH_SECRET" }
 
 [profiles.staging.providers.project]
 type = "lua"
 plugin = "remy-secrets"
-options = { url = "https://secrets.example.com", project = "my-app", env = "staging", token_env = "REMY_SECRETS_TOKEN" }
+options = { url = "https://secrets.example.com", project = "my-app", env = "staging", token = { secret = "REMY_SECRETS_PROJECT_TOKEN" } }
 ```
 
-Then run:
+Then run (in CI, set `REMY_SECRETS_SHARED_TOKEN` / `REMY_SECRETS_PROJECT_TOKEN` as env vars instead of Keychain):
 
 ```sh
-export REMY_SECRETS_SHARED_TOKEN=…   # scoped token for shared/production
-export REMY_SECRETS_TOKEN=…          # scoped token for my-app
-fnox plugin install
 fnox provider test shared
 fnox provider test project
 fnox exec -- your-command
@@ -67,9 +89,16 @@ fnox -P staging exec -- your-command
 
 Supports `fnox get`, `fnox exec` (single batch HTTP call), `fnox set` (writes to Remy Secrets), and `fnox provider test`.
 
-## Self-host with your own OIDC provider (e.g. Remy ID)
+### 2. Operator (self-hosting your own vault)
 
-Deploy to your own Cloudflare account in one command:
+Install the `remy-secrets` CLI from **GitHub Packages** (includes `self-host`) or grab a standalone binary from **[GitHub Releases](https://github.com/joeblew999/remy-secrets/releases)**:
+
+```sh
+bun add -g @joeblew999/remy-secrets --registry=https://npm.pkg.github.com
+# or: npm install -g @joeblew999/remy-secrets --registry=https://npm.pkg.github.com
+```
+
+Deploy the Worker + D1 database to your Cloudflare account in one command:
 
 ```sh
 remy-secrets self-host \
@@ -81,6 +110,16 @@ remy-secrets self-host \
   --admin-emails admin@example.com
 ```
 
+Daily CLI management:
+
+```sh
+remy-secrets --help
+remy-secrets orgs create --name my-company
+remy-secrets projects create --name my-app
+remy-secrets secrets set API_KEY=…
+remy-secrets run -- your-command
+```
+
 Worker vars/secrets used:
 
 - `OIDC_ISSUER` — e.g. `https://id.example.com/api/auth` (any standard OIDC provider, including [Remy ID](https://github.com/joeblew999/remy-id))
@@ -90,7 +129,7 @@ Worker vars/secrets used:
 - `BETTER_AUTH_SECRET` — 32+ random bytes (required)
 - `ENCRYPTION_KEY` — optional 32-byte base64 AES-256-GCM key (derived from `BETTER_AUTH_SECRET` if omitted)
 
-## Security & Verification
+### 3. Security & Verification
 
 See [`SECURITY.md`](https://github.com/joeblew999/remy-secrets/blob/main/SECURITY.md) for the full threat model (AES-256-GCM at rest, double-gated OIDC + `ADMIN_EMAILS`, SHA-256 project-scoped tokens, HTTP security headers, `workers_dev = false`, and edge rate-limiting).
 
