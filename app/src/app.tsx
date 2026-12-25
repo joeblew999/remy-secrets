@@ -78,15 +78,23 @@ export const app = new Spiceflow({ tracer })
   .use(async ({ request }, next) => {
     const res = await next()
     if (!(res instanceof Response)) return res
-    const headers = new Headers(res.headers)
-    if (request.url.startsWith('https://')) {
-      headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+    const apply = (headers: Headers) => {
+      if (request.url.startsWith('https://')) {
+        headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+      }
+      headers.set('X-Content-Type-Options', 'nosniff')
+      headers.set('X-Frame-Options', 'DENY')
+      headers.set('Referrer-Policy', 'no-referrer')
+      headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
     }
-    headers.set('X-Content-Type-Options', 'nosniff')
-    headers.set('X-Frame-Options', 'DENY')
-    headers.set('Referrer-Policy', 'no-referrer')
-    headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
-    return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
+    try {
+      apply(res.headers)
+      return res
+    } catch {
+      const headers = new Headers(res.headers)
+      apply(headers)
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
+    }
   })
 
   // ── BetterAuth middleware ──────────────────────────────────────

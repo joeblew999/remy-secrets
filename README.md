@@ -3,7 +3,27 @@
 Self-hosted Cloudflare Workers + D1 secrets manager (fork of [Sigillo](https://github.com/remorses/sigillo)) with:
 
 1. **Standard OIDC sign-in (no `auth.sigillo.dev` lock-in):** configure `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, and `ADMIN_EMAILS` (for example, pointed at [Remy ID](https://github.com/joeblew999/remy-id)).
-2. **First-class [`fnox`](https://fnox.jdx.dev) Lua provider plugin ([`provider.lua`](provider.lua)):** use `fnox` + `mise` in every repo with zero NodeWarden, zero `bw`, and zero custom runner scripts.
+2. **First-class [`fnox`](https://fnox.jdx.dev) Lua provider plugin ([`provider.lua`](https://github.com/joeblew999/remy-secrets/blob/main/provider.lua)):** use `fnox` + `mise` in every repo with zero NodeWarden, zero `bw`, and zero custom runner scripts.
+3. **Standalone `remy-secrets` CLI (`@joeblew999/remy-secrets`):** cross-compiled Zig binaries for macOS, Linux, and Windows plus `remy-secrets self-host` with full OIDC flags, published to GitHub Packages and GitHub Releases on every release.
+
+## Install the `remy-secrets` CLI
+
+**From GitHub Packages (includes `remy-secrets self-host`):**
+
+```sh
+bun add -g @joeblew999/remy-secrets --registry=https://npm.pkg.github.com
+# or: npm install -g @joeblew999/remy-secrets --registry=https://npm.pkg.github.com
+```
+
+**Or download a standalone binary** (no Node.js/Bun required) from [GitHub Releases](https://github.com/joeblew999/remy-secrets/releases):
+
+```sh
+remy-secrets --help
+remy-secrets orgs create --name my-company
+remy-secrets projects create --name my-app
+remy-secrets secrets set API_KEY=…
+remy-secrets run -- your-command
+```
 
 ## Use with `fnox` in any repo
 
@@ -49,7 +69,19 @@ Supports `fnox get`, `fnox exec` (single batch HTTP call), `fnox set` (writes to
 
 ## Self-host with your own OIDC provider (e.g. Remy ID)
 
-Set these Worker vars/secrets on your Cloudflare deployment:
+Deploy to your own Cloudflare account in one command:
+
+```sh
+remy-secrets self-host \
+  --name remy-secrets \
+  --domain secrets.example.com \
+  --oidc-issuer https://id.example.com/api/auth \
+  --oidc-client-id remy-secrets \
+  --oidc-client-secret "$OIDC_CLIENT_SECRET" \
+  --admin-emails admin@example.com
+```
+
+Worker vars/secrets used:
 
 - `OIDC_ISSUER` — e.g. `https://id.example.com/api/auth` (any standard OIDC provider, including [Remy ID](https://github.com/joeblew999/remy-id))
 - `OIDC_CLIENT_ID` — registered OAuth client ID (callback: `https://<your-host>/api/auth/callback/sigillo`)
@@ -60,7 +92,7 @@ Set these Worker vars/secrets on your Cloudflare deployment:
 
 ## Security & Verification
 
-See [`SECURITY.md`](SECURITY.md) for the full threat model (AES-256-GCM at rest, double-gated OIDC + `ADMIN_EMAILS`, SHA-256 project-scoped tokens, HTTP security headers, `workers_dev = false`, and edge rate-limiting).
+See [`SECURITY.md`](https://github.com/joeblew999/remy-secrets/blob/main/SECURITY.md) for the full threat model (AES-256-GCM at rest, double-gated OIDC + `ADMIN_EMAILS`, SHA-256 project-scoped tokens, HTTP security headers, `workers_dev = false`, and edge rate-limiting).
 
 Verify any live deployment yourself with one command:
 
